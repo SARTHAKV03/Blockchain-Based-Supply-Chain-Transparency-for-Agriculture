@@ -1,0 +1,40 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh"
+
+echo "🔍 Running pre-commit checks..."
+
+# Run ESLint
+echo "📝 Checking code quality with ESLint..."
+npm run lint:check
+if [ $? -ne 0 ]; then
+  echo "❌ ESLint check failed. Please fix the issues before committing."
+  exit 1
+fi
+
+# Run Prettier
+echo "🎨 Checking code formatting with Prettier..."
+npm run format:check
+if [ $? -ne 0 ]; then
+  echo "❌ Code formatting check failed. Run 'npm run format' to fix formatting."
+  exit 1
+fi
+
+# Run type checking (if TypeScript)
+if [ -f "tsconfig.json" ]; then
+  echo "🔍 Running TypeScript type checking..."
+  npm run type:check
+  if [ $? -ne 0 ]; then
+    echo "❌ TypeScript type checking failed. Please fix type errors before committing."
+    exit 1
+  fi
+fi
+
+# Run tests
+echo "🧪 Running tests..."
+npm test -- --watchAll=false --passWithNoTests
+if [ $? -ne 0 ]; then
+  echo "❌ Tests failed. Please fix failing tests before committing."
+  exit 1
+fi
+
+echo "✅ All pre-commit checks passed!"

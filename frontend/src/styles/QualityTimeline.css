@@ -1,0 +1,344 @@
+/* Quality History Timeline Styles */
+.quality-timeline {
+  padding: 1rem;
+}
+
+.timeline-item {
+  position: relative;
+  display: flex;
+  margin-bottom: 1.5rem;
+}
+
+.timeline-item.last {
+  margin-bottom: 0;
+}
+
+.timeline-marker {
+  position: relative;
+  margin-right: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.timeline-dot {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.875rem;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  z-index: 2;
+}
+
+.timeline-line {
+  width: 2px;
+  height: 40px;
+  background: #e9ecef;
+  margin-top: 0.5rem;
+}
+
+.timeline-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.timeline-card {
+  background: #f8f9fa;
+  border: 1px solid #e9ecef;
+  border-radius: 0.5rem;
+  padding: 0.875rem;
+  position: relative;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  transition: all 0.2s ease;
+}
+
+.timeline-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.timeline-card::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: 12px;
+  width: 0;
+  height: 0;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  border-right: 8px solid #e9ecef;
+}
+
+.timeline-card::after {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: 12px;
+  width: 0;
+  height: 0;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  border-right: 8px solid #f8f9fa;
+}
+
+.quality-metrics-summary {
+  margin-top: 0.75rem;
+}
+
+.metric-item {
+  margin-bottom: 0.5rem;
+}
+
+.badge-sm {
+  font-size: 0.675rem;
+  padding: 0.25rem 0.5rem;
+}
+
+.additional-details {
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid #e9ecef;
+}
+
+/* Responsive adjustments */
+@media (max-width: 576px) {
+  .quality-timeline {
+    padding: 0.5rem;
+  }
+  
+  .timeline-marker {
+    margin-right: 0.75rem;
+  }
+  
+  .timeline-dot {
+    width: 28px;
+    height: 28px;
+    font-size: 0.75rem;
+  }
+  
+  .timeline-card {
+    padding: 0.75rem;
+  }
+  
+  .timeline-card::before,
+  .timeline-card::after {
+    left: -6px;
+    border-right-width: 6px;
+  }
+  
+  .timeline-card::after {
+    left: -5px;
+  }
+}
+
+/* Animation for timeline items */
+.timeline-item {
+  opacity: 0;
+  animation: slideInLeft 0.5s ease forwards;
+}
+
+.timeline-item:nth-child(1) { animation-delay: 0.1s; }
+.timeline-item:nth-child(2) { animation-delay: 0.2s; }
+.timeline-item:nth-child(3) { animation-delay: 0.3s; }
+.timeline-item:nth-child(4) { animation-delay: 0.4s; }
+.timeline-item:nth-child(5) { animation-delay: 0.5s; }
+
+@keyframes slideInLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Quality Journey Timeline Styles for ProductTraceability */
+.quality-journey-timeline {
+  position: relative;
+}
+
+.quality-journey-timeline .timeline-item {
+  position: relative;
+  display: flex;
+  margin-bottom: 2rem;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.quality-journey-timeline .timeline-item:hover {
+  transform: translateX(5px);
+}
+
+.quality-journey-timeline .timeline-item.active {
+  transform: translateX(10px);
+}
+
+.quality-journey-timeline .timeline-item.last {
+  margin-bottom: 0;
+}
+
+.quality-journey-timeline .timeline-marker {
+  position: relative;
+  margin-right: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 40px;
+}
+
+.quality-journey-timeline .timeline-dot {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
+  z-index: 2;
+  transition: all 0.3s ease;
+  border: 3px solid white;
+}
+
+.quality-journey-timeline .timeline-dot.active {
+  transform: scale(1.1);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.quality-journey-timeline .timeline-line {
+  width: 3px;
+  height: 50px;
+  background: linear-gradient(to bottom, #e9ecef, #dee2e6);
+  margin-top: 0.5rem;
+  border-radius: 2px;
+}
+
+.quality-journey-timeline .timeline-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.quality-journey-timeline .timeline-card {
+  background: white;
+  border: 1px solid #e9ecef;
+  border-radius: 0.75rem;
+  padding: 1.25rem;
+  position: relative;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  transition: all 0.3s ease;
+}
+
+.quality-journey-timeline .timeline-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  border-color: #007bff;
+}
+
+.quality-journey-timeline .timeline-card.active {
+  background: #f8f9ff;
+  border-color: #007bff;
+  box-shadow: 0 4px 20px rgba(0, 123, 255, 0.15);
+}
+
+.quality-journey-timeline .timeline-card::before {
+  content: '';
+  position: absolute;
+  left: -10px;
+  top: 20px;
+  width: 0;
+  height: 0;
+  border-top: 8px solid transparent;
+  border-bottom: 8px solid transparent;
+  border-right: 10px solid #e9ecef;
+  transition: all 0.3s ease;
+}
+
+.quality-journey-timeline .timeline-card::after {
+  content: '';
+  position: absolute;
+  left: -9px;
+  top: 20px;
+  width: 0;
+  height: 0;
+  border-top: 8px solid transparent;
+  border-bottom: 8px solid transparent;
+  border-right: 10px solid white;
+  transition: all 0.3s ease;
+}
+
+.quality-journey-timeline .timeline-card:hover::before {
+  border-right-color: #007bff;
+}
+
+.quality-journey-timeline .timeline-card:hover::after {
+  border-right-color: #f8f9ff;
+}
+
+.quality-journey-timeline .timeline-card.active::before {
+  border-right-color: #007bff;
+}
+
+.quality-journey-timeline .timeline-card.active::after {
+  border-right-color: #f8f9ff;
+}
+
+.quality-journey-timeline .quality-metrics-summary {
+  background: #f8f9fa;
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.quality-journey-timeline .quality-metrics-summary .row > div {
+  border-right: 1px solid #e9ecef;
+}
+
+.quality-journey-timeline .quality-metrics-summary .row > div:last-child {
+  border-right: none;
+}
+
+/* Responsive adjustments for quality journey timeline */
+@media (max-width: 768px) {
+  .quality-journey-timeline .timeline-marker {
+    margin-right: 1rem;
+    min-width: 32px;
+  }
+  
+  .quality-journey-timeline .timeline-dot {
+    width: 32px;
+    height: 32px;
+    font-size: 0.875rem;
+  }
+  
+  .quality-journey-timeline .timeline-card {
+    padding: 1rem;
+  }
+  
+  .quality-journey-timeline .timeline-card::before,
+  .quality-journey-timeline .timeline-card::after {
+    left: -8px;
+    border-right-width: 8px;
+  }
+  
+  .quality-journey-timeline .timeline-card::after {
+    left: -7px;
+  }
+  
+  .quality-journey-timeline .quality-metrics-summary .row > div {
+    border-right: none;
+    border-bottom: 1px solid #e9ecef;
+    padding-bottom: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+  
+  .quality-journey-timeline .quality-metrics-summary .row > div:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
+  }
+}

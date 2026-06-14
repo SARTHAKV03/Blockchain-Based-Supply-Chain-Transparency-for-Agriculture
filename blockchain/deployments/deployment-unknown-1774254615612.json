@@ -1,0 +1,23 @@
+{
+  "network": "unknown",
+  "chainId": "31337",
+  "deployer": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+  "deployedAt": "2026-03-23T08:30:15.039Z",
+  "contracts": {
+    "AgriChainProduct": {
+      "address": "0x0165878A594ca255338adfa4d48449f69242Eb8F",
+      "name": "AgriChainProduct",
+      "deploymentTx": "0x1fac1a4bfae9ae7e605076c6822fb469b9ff7e4d542f16c6f70d705da6e4b2b1"
+    },
+    "AgriChainBatch": {
+      "address": "0xa513E6E4b8f2a923D98304ec87F64353C4D5C853",
+      "name": "AgriChainBatch",
+      "deploymentTx": "0x31e1d5c7eb22b62fa4e13b0dde31f406cfd048c0b5886f6c0cdfb3512688d09c"
+    },
+    "AgriChainSupplyChain": {
+      "address": "0x2279B7A0a67DB372996a5FaB50D91eAA73d2eBe6",
+      "name": "AgriChainSupplyChain",
+      "deploymentTx": "0xdf7f75002596dc820897c4bb87337498b3aba42677bb5dc6a3544e6d9c3e0127"
+    }
+  }
+}

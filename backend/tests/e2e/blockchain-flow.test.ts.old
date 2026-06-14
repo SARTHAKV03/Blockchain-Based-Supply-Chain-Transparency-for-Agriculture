@@ -1,0 +1,451 @@
+/**
+ * End-to-End Blockchain Flow Tests
+ * Tests complete user workflows from frontend to blockchain
+ */
+
+import { describe, it, expect, beforeAll, afterAll } from '@jest/globals';
+import request from 'supertest';
+import { PrismaClient } from '@prisma/client';
+import app from '../../src/server';
+import { blockchainService } from '../../src/services/blockchain.service';
+
+const prisma = new PrismaClient();
+
+describe('End-to-End Blockchain Flow Tests', () => {
+  let authToken: string;
+  let farmerId: string;
+  let farmId: string;
+  let productId: string;
+  let batchId: string;
+  let qrCode: string;
+
+  beforeAll(async () => {
+    // Setup: Create test farmer account
+    const farmerResponse = await request(app)
+      .post('/api/auth/register')
+      .send({
+        name: 'E2E Test Farmer',
+        email: 'e2e-farmer@test.com',
+        password: 'TestPassword123!',
+        role: 'FARMER',
+        phone: '+1234567890'
+      });
+
+    farmerId = farmerResponse.body.user.id;
+
+    // Login to get auth token
+    const loginResponse = await request(app)
+      .post('/api/auth/login')
+      .send({
+        email: 'e2e-farmer@test.com',
+        password: 'TestPassword123!'
+      });
+
+    authToken = loginResponse.body.token;
+
+    // Create test farm
+    const farmResponse = await request(app)
+      .post('/api/farms')
+      .set('Authorization', `Bearer ${authToken}`)
+      .send({
+        name: 'E2E Test Farm',
+        location: 'Test Location, Test State',
+        size: 150,
+        farmType: 'Organic',
+        certifications: ['USDA Organic', 'Fair Trade']
+      });
+
+    farmId = farmResponse.body.farm.id;
+  });
+
+  afterAll(async () => {
+    // Cleanup: Remove test data
+    if (productId) {
+      await prisma.product.deleteMany({ where: { id: productId } });
+    }
+    if (batchId) {
+      await prisma.batch.deleteMany({ where: { id: batchId } });
+    }
+    if (farmId) {
+      await prisma.farm.delete({ where: { id: farmId } });
+    }
+    if (farmerId) {
+      await prisma.user.delete({ where: { id: farmerId } });
+    }
+    await prisma.$disconnect();
+  });
+
+  describe('Complete Product Lifecycle with Blockchain', () => {
+    it('Step 1: Farmer creates a new product', async () => {
+      const response = await request(app)
+        .post('/api/products')
+        .set('Authorization', `Bearer ${authToken}`)
+        .send({
+          name: 'E2E Test Tomatoes',
+          category: 'Vegetables',
+          variety: 'Cherry Tomatoes',
+          harvestDate: new Date().toISOString(),
+          quantity: 500,
+          unit: 'kg',
+          farmId: farmId,
+          organicCertified: true,
+          certifications: ['USDA Organic']
+        });
+
+      expect(response.status).toBe(201);
+      expect(response.body.success).toBe(true);
+      expect(response.body.product).toBeTruthy();
+
+      productId = response.body.product.id;
+
+      // Verify product has blockchain ID generated
+      expect(response.body.product.blockchainProductId).toBeTruthy();
+      expect(response.body.product.blockchainProductId).toMatch(/^PROD-/);
+    }, 30000);
+
+    it('Step 2: Product is registered on blockchain', async () => {
+      const response = await request(app)
+        .post('/api/blockchain/register-product')
+        .set('Authorization', `Bearer ${authToken}`)
+        .send({
+          productId: productId
+        });
+
+      expect(response.status).toBe(200);
+      expect(response.body.success).toBe(true);
+      expect(response.body.transactionHash).toBeTruthy();
+      expect(response.body.blockNumber).toBeGreaterThan(0);
+
+      // Wait for transaction to be mined
+      await new Promise(resolve => setTimeout(resolve, 3000));
+
+      // Verify product is marked as blockchain registered
+      const product = await prisma.product.findUnique({
+        where: { id: productId }
+      });
+
+      expect(product?.blockchainRegistered).toBe(true);
+      expect(product?.blockchainTxHash).toBeTruthy();
+    }, 60000);
+
+    it('Step 3: QR code is generated for the product', async () => {
+      const response = await request(app)
+        .post('/api/qr/generate')
+        .set('Authorization', `Bearer ${authToken}`)
+        .send({
+          productId: productId,
+          type: 'PRODUCT'
+        });
+
+      expect(response.status).toBe(200);
+      expect(response.body.success).toBe(true);
+      expect(response.body.qrCode).toBeTruthy();
+      expect(response.body.qrUrl).toBeTruthy();
+
+      qrCode = response.body.qrCode;
+
+      // QR code should contain product blockchain ID
+      expect(qrCode).toContain('PROD-');
+    }, 30000);
+
+    it('Step 4: Consumer verifies product via QR code', async () => {
+      const response = await request(app)
+        .get(`/api/qr/verify/${qrCode}`)
+        .send();
+
+      expect(response.status).toBe(200);
+      expect(response.body.success).toBe(true);
+      expect(response.body.verified).toBe(true);
+      expect(response.body.blockchainVerified).toBe(true);
+
+      // Should return product details
+      expect(response.body.product).toBeTruthy();
+      expect(response.body.product.name).toBe('E2E Test Tomatoes');
+      expect(response.body.product.category).toBe('Vegetables');
+
+      // Should return farm details
+      expect(response.body.farm).toBeTruthy();
+      expect(response.body.farm.name).toBe('E2E Test Farm');
+
+      // Should return blockchain details
+      expect(response.body.blockchainData).toBeTruthy();
+      expect(response.body.blockchainData.isRegistered).toBe(true);
+    }, 30000);
+
+    it('Step 5: Supply chain event is recorded (Harvested)', async () => {
+      const response = await request(app)
+        .post('/api/blockchain/record-event')
+        .set('Authorization', `Bearer ${authToken}`)
+        .send({
+          productId: productId,
+          eventType: 'HARVESTED',
+          location: 'E2E Test Farm, Field 5',
+          notes: 'Fresh harvest of cherry tomatoes'
+        });
+
+      expect(response.status).toBe(200);
+      expect(response.body.success).toBe(true);
+      expect(response.body.transactionHash).toBeTruthy();
+
+      // Wait for transaction
+      await new Promise(resolve => setTimeout(resolve, 3000));
+    }, 60000);
+
+    it('Step 6: Supply chain event is recorded (Inspected)', async () => {
+      const response = await request(app)
+        .post('/api/blockchain/record-event')
+        .set('Authorization', `Bearer ${authToken}`)
+        .send({
+          productId: productId,
+          eventType: 'INSPECTED',
+          location: 'Quality Control Station',
+          notes: 'Passed all quality checks, Grade A'
+        });
+
+      expect(response.status).toBe(200);
+      expect(response.body.success).toBe(true);
+
+      await new Promise(resolve => setTimeout(resolve, 3000));
+    }, 60000);
+
+    it('Step 7: Consumer views complete product timeline', async () => {
+      const product = await prisma.product.findUnique({
+        where: { id: productId }
+      });
+
+      const response = await request(app)
+        .get(`/api/blockchain/timeline/${product?.blockchainProductId}`)
+        .send();
+
+      expect(response.status).toBe(200);
+      expect(response.body.success).toBe(true);
+      expect(Array.isArray(response.body.timeline)).toBe(true);
+
+      // Should have at least 2 events (HARVESTED and INSPECTED)
+      expect(response.body.timeline.length).toBeGreaterThanOrEqual(2);
+
+      // Verify events are in chronological order
+      const timestamps = response.body.timeline.map((e: any) => e.timestamp);
+      for (let i = 1; i < timestamps.length; i++) {
+        expect(timestamps[i]).toBeGreaterThanOrEqual(timestamps[i - 1]);
+      }
+    }, 30000);
+  });
+
+  describe('Batch Creation and Blockchain Registration', () => {
+    it('Step 1: Create a batch with registered products', async () => {
+      const response = await request(app)
+        .post('/api/batches')
+        .set('Authorization', `Bearer ${authToken}`)
+        .send({
+          batchCode: 'E2E-BATCH-001',
+          farmId: farmId,
+          productIds: [productId],
+          quantity: 500,
+          unit: 'kg',
+          qualityGrade: 'A',
+          processingDate: new Date().toISOString()
+        });
+
+      expect(response.status).toBe(201);
+      expect(response.body.success).toBe(true);
+      expect(response.body.batch).toBeTruthy();
+
+      batchId = response.body.batch.id;
+
+      // Verify batch has blockchain ID
+      expect(response.body.batch.blockchainBatchId).toBeTruthy();
+      expect(response.body.batch.blockchainBatchId).toMatch(/^BATCH-/);
+    }, 30000);
+
+    it('Step 2: Register batch on blockchain', async () => {
+      const response = await request(app)
+        .post('/api/blockchain/register-batch')
+        .set('Authorization', `Bearer ${authToken}`)
+        .send({
+          batchId: batchId
+        });
+
+      expect(response.status).toBe(200);
+      expect(response.body.success).toBe(true);
+      expect(response.body.transactionHash).toBeTruthy();
+
+      await new Promise(resolve => setTimeout(resolve, 3000));
+
+      // Verify batch is marked as blockchain registered
+      const batch = await prisma.batch.findUnique({
+        where: { id: batchId }
+      });
+
+      expect(batch?.blockchainRegistered).toBe(true);
+      expect(batch?.blockchainTxHash).toBeTruthy();
+    }, 60000);
+
+    it('Step 3: Verify batch on blockchain', async () => {
+      const batch = await prisma.batch.findUnique({
+        where: { id: batchId }
+      });
+
+      const response = await request(app)
+        .get(`/api/blockchain/batch/${batch?.blockchainBatchId}`)
+        .send();
+
+      expect(response.status).toBe(200);
+      expect(response.body.success).toBe(true);
+      expect(response.body.batch).toBeTruthy();
+      expect(response.body.batch.isRegistered).toBe(true);
+      expect(response.body.batch.quantity).toBe(500);
+      expect(response.body.batch.qualityGrade).toBe('A');
+    }, 30000);
+  });
+
+  describe('Dashboard and Monitoring', () => {
+    it('Should retrieve blockchain statistics', async () => {
+      const response = await request(app)
+        .get('/api/blockchain/monitoring/statistics')
+        .send();
+
+      expect(response.status).toBe(200);
+      expect(response.body.success).toBe(true);
+      expect(response.body.statistics).toBeTruthy();
+
+      // Verify statistics structure
+      expect(response.body.statistics.products).toBeTruthy();
+      expect(response.body.statistics.batches).toBeTruthy();
+      expect(response.body.statistics.events).toBeTruthy();
+      expect(response.body.statistics.transactions).toBeTruthy();
+      expect(response.body.statistics.network).toBeTruthy();
+    }, 30000);
+
+    it('Should retrieve monitoring dashboard data', async () => {
+      const response = await request(app)
+        .get('/api/blockchain/monitoring/dashboard')
+        .set('Authorization', `Bearer ${authToken}`)
+        .send();
+
+      expect(response.status).toBe(200);
+      expect(response.body.success).toBe(true);
+      expect(response.body.dashboard).toBeTruthy();
+
+      // Dashboard should include statistics, recent transactions, and activity
+      expect(response.body.dashboard.statistics).toBeTruthy();
+      expect(response.body.dashboard.recentTransactions).toBeTruthy();
+      expect(response.body.dashboard.recentActivity).toBeTruthy();
+      expect(response.body.dashboard.alerts).toBeTruthy();
+    }, 30000);
+
+    it('Should retrieve recent blockchain activity', async () => {
+      const response = await request(app)
+        .get('/api/blockchain/monitoring/transactions?limit=10')
+        .set('Authorization', `Bearer ${authToken}`)
+        .send();
+
+      expect(response.status).toBe(200);
+      expect(response.body.success).toBe(true);
+      expect(Array.isArray(response.body.transactions)).toBe(true);
+
+      // Verify transaction structure if any exist
+      if (response.body.transactions.length > 0) {
+        const tx = response.body.transactions[0];
+        expect(tx.hash).toBeTruthy();
+        expect(tx.type).toBeTruthy();
+        expect(tx.timestamp).toBeTruthy();
+      }
+    }, 30000);
+  });
+
+  describe('Error Handling and Edge Cases', () => {
+    it('Should handle verification of non-existent product', async () => {
+      const response = await request(app)
+        .get('/api/qr/verify/INVALID-QR-CODE-123')
+        .send();
+
+      expect(response.status).toBe(404);
+      expect(response.body.success).toBe(false);
+    }, 30000);
+
+    it('Should handle blockchain registration of already registered product', async () => {
+      const response = await request(app)
+        .post('/api/blockchain/register-product')
+        .set('Authorization', `Bearer ${authToken}`)
+        .send({
+          productId: productId
+        });
+
+      // Should fail because product is already registered
+      expect(response.status).toBeGreaterThanOrEqual(400);
+    }, 30000);
+
+    it('Should handle invalid event type', async () => {
+      const response = await request(app)
+        .post('/api/blockchain/record-event')
+        .set('Authorization', `Bearer ${authToken}`)
+        .send({
+          productId: productId,
+          eventType: 'INVALID_EVENT_TYPE',
+          location: 'Test Location',
+          notes: 'Test notes'
+        });
+
+      // Should validate event type
+      expect(response.status).toBeGreaterThanOrEqual(400);
+    }, 30000);
+  });
+
+  describe('Concurrent Operations', () => {
+    it('Should handle multiple concurrent event recordings', async () => {
+      const product = await prisma.product.findUnique({
+        where: { id: productId }
+      });
+
+      // Record 3 events concurrently
+      const promises = [
+        request(app)
+          .post('/api/blockchain/record-event')
+          .set('Authorization', `Bearer ${authToken}`)
+          .send({
+            productId: productId,
+            eventType: 'PACKED',
+            location: 'Packing Facility A',
+            notes: 'Packed in boxes'
+          }),
+        request(app)
+          .post('/api/blockchain/record-event')
+          .set('Authorization', `Bearer ${authToken}`)
+          .send({
+            productId: productId,
+            eventType: 'SHIPPED',
+            location: 'Distribution Center',
+            notes: 'Shipped to retailers'
+          }),
+        request(app)
+          .post('/api/blockchain/record-event')
+          .set('Authorization', `Bearer ${authToken}`)
+          .send({
+            productId: productId,
+            eventType: 'DELIVERED',
+            location: 'Retail Store',
+            notes: 'Delivered successfully'
+          })
+      ];
+
+      const responses = await Promise.all(promises);
+
+      // All should succeed
+      responses.forEach(response => {
+        expect(response.status).toBe(200);
+        expect(response.body.success).toBe(true);
+      });
+
+      // Wait for all transactions
+      await new Promise(resolve => setTimeout(resolve, 5000));
+
+      // Verify all events are recorded
+      const timeline = await blockchainService.getProductTimeline(
+        product!.blockchainProductId!
+      );
+
+      expect(timeline.length).toBeGreaterThanOrEqual(5); // At least 5 events total
+    }, 90000);
+  });
+});

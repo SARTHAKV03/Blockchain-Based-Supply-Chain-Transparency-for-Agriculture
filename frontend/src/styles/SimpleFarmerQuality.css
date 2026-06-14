@@ -1,0 +1,118 @@
+/* Simple Farmer Quality Assessment Styles */
+
+/* Range Slider Styling */
+.slider-success {
+  background: linear-gradient(to right, #198754 0%, #198754 100%);
+}
+
+.slider-warning {
+  background: linear-gradient(to right, #ffc107 0%, #ffc107 100%);
+}
+
+.slider-danger {
+  background: linear-gradient(to right, #dc3545 0%, #dc3545 100%);
+}
+
+/* Custom range slider track */
+.form-range::-webkit-slider-track {
+  height: 8px;
+  border-radius: 4px;
+  background: #e9ecef;
+}
+
+.form-range::-webkit-slider-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid #007bff;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  cursor: pointer;
+  -webkit-appearance: none;
+}
+
+.form-range::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+  transition: transform 0.2s ease;
+}
+
+/* Firefox */
+.form-range::-moz-range-track {
+  height: 8px;
+  border-radius: 4px;
+  background: #e9ecef;
+  border: none;
+}
+
+.form-range::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid #007bff;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  cursor: pointer;
+}
+
+/* Card hover effects */
+.simple-farmer-quality .card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.simple-farmer-quality .card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15) !important;
+}
+
+/* Dashed border animation */
+.border-dashed {
+  border-style: dashed !important;
+  animation: dash 2s linear infinite;
+}
+
+@keyframes dash {
+  0% { border-color: #007bff; }
+  50% { border-color: #0056b3; }
+  100% { border-color: #007bff; }
+}
+
+/* Badge gradients */
+.bg-gradient {
+  background: linear-gradient(45deg, currentColor, rgba(255,255,255,0.1)) !important;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .simple-farmer-quality .card-title {
+    font-size: 0.9rem;
+  }
+  
+  .simple-farmer-quality .card-body {
+    padding: 1rem;
+  }
+  
+  .simple-farmer-quality .btn-sm {
+    font-size: 0.75rem;
+    padding: 0.25rem 0.5rem;
+  }
+}
+
+/* Score range colors */
+.form-range[value^="9"]::-webkit-slider-track,
+.form-range[value^="8"]::-webkit-slider-track {
+  background: linear-gradient(to right, #198754 0%, #198754 var(--range-progress), #e9ecef var(--range-progress));
+}
+
+.form-range[value^="7"]::-webkit-slider-track,
+.form-range[value^="6"]::-webkit-slider-track {
+  background: linear-gradient(to right, #ffc107 0%, #ffc107 var(--range-progress), #e9ecef var(--range-progress));
+}
+
+.form-range[value*="5"]::-webkit-slider-track,
+.form-range[value*="4"]::-webkit-slider-track,
+.form-range[value*="3"]::-webkit-slider-track,
+.form-range[value*="2"]::-webkit-slider-track,
+.form-range[value*="1"]::-webkit-slider-track,
+.form-range[value*="0"]::-webkit-slider-track {
+  background: linear-gradient(to right, #dc3545 0%, #dc3545 var(--range-progress), #e9ecef var(--range-progress));
+}

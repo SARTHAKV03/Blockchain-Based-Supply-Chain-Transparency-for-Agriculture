@@ -1,0 +1,844 @@
+// AgriChain Database Schema
+// PostgreSQL database with Prisma ORM
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// ENUMS
+// ============================================
+
+enum UserRole {
+  PRODUCER
+  PROCESSOR
+  DISTRIBUTOR
+  RETAILER
+  CONSUMER
+  ADMIN
+  INSPECTOR
+}
+
+enum OrganizationType {
+  FARM
+  PROCESSING_FACILITY
+  LOGISTICS_COMPANY
+  RETAIL_STORE
+  CERTIFICATION_BODY
+}
+
+enum CertificationStatus {
+  ACTIVE
+  EXPIRED
+  REVOKED
+}
+
+enum ProductType {
+  FRUITS
+  VEGETABLES
+  GRAINS
+  DAIRY
+  MEAT
+  SEAFOOD
+  PROCESSED_FOOD
+  BEVERAGES
+}
+
+enum ProductStatus {
+  READY_PRODUCT
+  IN_BATCH
+  QUALITY_CHECKED
+  READY_FOR_SHIPMENT
+  SHIPPED
+  DELIVERED
+  SOLD
+}
+
+enum FarmingMethod {
+  ORGANIC
+  CONVENTIONAL
+  HYDROPONIC
+  GREENHOUSE
+}
+
+enum QualityGrade {
+  PREMIUM
+  A
+  B
+  C
+}
+
+enum HarvestStatus {
+  FARMING
+  HARVESTED
+  STORAGE
+  PROCESSING
+  CONVERTED
+  ARCHIVED
+}
+
+enum BatchStatus {
+  DRAFT
+  REGISTERED
+  QUALITY_CHECKED
+  READY_FOR_SHIPMENT
+  SHIPPED
+  COMPLETED
+}
+
+enum QualityInspectionType {
+  HARVEST
+  PRODUCT
+  BATCH
+  PRE_PROCESSING
+  POST_PROCESSING
+  PACKAGING
+  STORAGE
+  SHIPPING
+}
+
+enum QualityInspectionStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  FAILED
+  APPROVED
+  REJECTED
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  PACKED
+  SHIPPED
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  COD
+  CREDIT_CARD
+  DEBIT_CARD
+  UPI
+  WALLET
+}
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+enum AddressType {
+  HOME
+  WORK
+  OTHER
+}
+
+enum SupplyChainEventType {
+  HARVEST
+  PRE_PROCESSING
+  POST_PROCESSING
+  PACKAGING
+  STORAGE
+  SHIPPING
+}
+
+enum EventStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  FAILED
+}
+
+enum NotificationType {
+  ORDER_CREATED
+  ORDER_CONFIRMED
+  ORDER_SHIPPED
+  ORDER_DELIVERED
+  ORDER_CANCELLED
+  INSPECTION_COMPLETED
+  INSPECTION_FAILED
+  PAYMENT_RECEIVED
+  PAYMENT_FAILED
+  HARVEST_READY
+  BATCH_CREATED
+  BATCH_SHIPPED
+  LOW_STOCK
+  SYSTEM_ALERT
+}
+
+// ============================================
+// CORE TABLES
+// ============================================
+
+model User {
+  id                String    @id @default(uuid())
+  email             String    @unique
+  passwordHash      String    @map("password_hash")
+  firstName         String    @map("first_name")
+  lastName          String    @map("last_name")
+  phone             String?
+  role              UserRole
+  organizationId    String?   @map("organization_id")
+  profileImageUrl   String?   @map("profile_image_url")
+  isVerified        Boolean   @default(false) @map("is_verified")
+  isActive          Boolean   @default(true) @map("is_active")
+  emailVerifiedAt   DateTime? @map("email_verified_at")
+  lastLoginAt       DateTime? @map("last_login_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  organization         Organization?          @relation(fields: [organizationId], references: [id])
+  harvests             Harvest[]
+  productsOwned        Product[]              @relation("ProductOwner")
+  productsProduced     Product[]              @relation("ProductProducer")
+  batches              ProductBatch[]
+  qualityInspections   QualityInspection[]
+  orders               Order[]
+  favorites            Favorite[]
+  deliveryAddresses    DeliveryAddress[]
+  supplyChainEvents    SupplyChainEvent[]
+  orderTrackingUpdates OrderTrackingEvent[]
+  notifications        Notification[]
+  notificationPreference NotificationPreference?
+
+  @@index([email])
+  @@index([role])
+  @@index([organizationId])
+  @@map("users")
+}
+
+model Organization {
+  id                   String           @id @default(uuid())
+  name                 String
+  type                 OrganizationType
+  registrationNumber   String?          @unique @map("registration_number")
+  addressStreet        String?          @map("address_street")
+  addressCity          String?          @map("address_city")
+  addressState         String?          @map("address_state")
+  addressCountry       String?          @map("address_country")
+  addressZipCode       String?          @map("address_zip_code")
+  latitude             Decimal?         @db.Decimal(10, 8)
+  longitude            Decimal?         @db.Decimal(11, 8)
+  contactEmail         String?          @map("contact_email")
+  contactPhone         String?          @map("contact_phone")
+  website              String?
+  isVerified           Boolean          @default(false) @map("is_verified")
+  blockchainAddress    String?          @map("blockchain_address")
+  createdAt            DateTime         @default(now()) @map("created_at")
+  updatedAt            DateTime         @updatedAt @map("updated_at")
+
+  // Relations
+  users                User[]
+  certifications       Certification[]
+  harvests             Harvest[]
+  products             Product[]
+  batches              ProductBatch[]
+  qualityInspections   QualityInspection[]
+  supplyChainEvents    SupplyChainEvent[]
+
+  @@index([type])
+  @@index([addressCity, addressState])
+  @@map("organizations")
+}
+
+model Certification {
+  id                  String              @id @default(uuid())
+  organizationId      String              @map("organization_id")
+  name                String
+  certificationBody   String              @map("certification_body")
+  certificateNumber   String?             @map("certificate_number")
+  issuedDate          DateTime            @map("issued_date") @db.Date
+  expiryDate          DateTime            @map("expiry_date") @db.Date
+  status              CertificationStatus
+  documentUrl         String?             @map("document_url")
+  verificationHash    String?             @map("verification_hash")
+  createdAt           DateTime            @default(now()) @map("created_at")
+  updatedAt           DateTime            @updatedAt @map("updated_at")
+
+  // Relations
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([status])
+  @@index([expiryDate])
+  @@map("certifications")
+}
+
+// ============================================
+// PRODUCER - HARVEST & PRODUCT TABLES
+// ============================================
+
+model Harvest {
+  id               String         @id @default(uuid())
+  farmerId         String         @map("farmer_id")
+  organizationId   String?        @map("organization_id")
+  cropType         String         @map("crop_type")
+  harvestDate      DateTime       @map("harvest_date") @db.Date
+  quantity         Decimal        @db.Decimal(10, 2)
+  unit             String         @default("kg")
+  fieldName        String         @map("field_name")
+  plotLocation     String?        @map("plot_location")
+  qualityGrade     QualityGrade   @map("quality_grade")
+  status           HarvestStatus  @default(HARVESTED)
+  notes            String?        @db.Text
+  totalConverted   Decimal        @default(0) @map("total_converted") @db.Decimal(10, 2)
+  createdAt        DateTime       @default(now()) @map("created_at")
+  updatedAt        DateTime       @updatedAt @map("updated_at")
+
+  // Relations
+  farmer              User                @relation(fields: [farmerId], references: [id])
+  organization        Organization?       @relation(fields: [organizationId], references: [id])
+  products            Product[]
+  qualityInspections  QualityInspection[]
+
+  @@index([farmerId])
+  @@index([organizationId])
+  @@index([cropType])
+  @@index([harvestDate])
+  @@index([status])
+  @@index([qualityGrade])
+  @@map("harvests")
+}
+
+model Product {
+  id                String        @id @default(uuid())
+  name              String
+  productType       ProductType   @map("product_type")
+  batchNumber       String        @unique @map("batch_number")
+  description       String?       @db.Text
+  currentOwnerId    String        @map("current_owner_id")
+  organizationId    String?       @map("organization_id")
+  status            ProductStatus @default(READY_PRODUCT)
+  qrCode            String        @unique @map("qr_code")
+  
+  // Blockchain Integration
+  blockchainHash         String?   @map("blockchain_hash")
+  blockchainTxHash       String?   @map("blockchain_tx_hash")
+  isBlockchainVerified   Boolean   @default(false) @map("is_blockchain_verified")
+  blockchainTimestamp    DateTime? @map("blockchain_timestamp")
+  blockchainNetwork      String?   @default("localhost") @map("blockchain_network")
+
+  // Origin Information
+  farmName          String        @map("farm_name")
+  farmerName        String        @map("farmer_name")
+  harvestDate       DateTime      @map("harvest_date") @db.Date
+  farmLatitude      Decimal?      @map("farm_latitude") @db.Decimal(10, 8)
+  farmLongitude     Decimal?      @map("farm_longitude") @db.Decimal(11, 8)
+  farmingMethod     FarmingMethod @map("farming_method")
+
+  // Traceability
+  harvestId         String?       @map("harvest_id")
+  producedBy        String?       @map("produced_by")
+  qualityGrade      QualityGrade? @map("quality_grade")
+
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+
+  // Relations
+  currentOwner          User                    @relation("ProductOwner", fields: [currentOwnerId], references: [id])
+  producer              User?                   @relation("ProductProducer", fields: [producedBy], references: [id])
+  organization          Organization?           @relation(fields: [organizationId], references: [id])
+  harvest               Harvest?                @relation(fields: [harvestId], references: [id])
+  images                ProductImage[]
+  certifications        ProductCertification[]
+  nutritionalInfo       NutritionalInfo?
+  batches               BatchProduct[]
+  qualityInspections    QualityInspection[]
+  supplyChainEvents     SupplyChainEvent[]
+  orderItems            OrderItem[]
+  favorites             Favorite[]
+
+  @@index([currentOwnerId])
+  @@index([organizationId])
+  @@index([productType])
+  @@index([status])
+  @@index([batchNumber])
+  @@index([harvestId])
+  @@map("products")
+}
+
+model ProductImage {
+  id            String   @id @default(uuid())
+  productId     String   @map("product_id")
+  imageUrl      String   @map("image_url")
+  imageType     String   @default("gallery") @map("image_type")
+  displayOrder  Int      @default(0) @map("display_order")
+  uploadedAt    DateTime @default(now()) @map("uploaded_at")
+
+  // Relations
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@index([displayOrder])
+  @@map("product_images")
+}
+
+model ProductCertification {
+  id                String   @id @default(uuid())
+  productId         String   @map("product_id")
+  certificationName String   @map("certification_name")
+  issuedBy          String?  @map("issued_by")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  // Relations
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@map("product_certifications")
+}
+
+model NutritionalInfo {
+  id             String   @id @default(uuid())
+  productId      String   @unique @map("product_id")
+  calories       Decimal? @db.Decimal(8, 2)
+  protein        Decimal? @db.Decimal(8, 2)
+  carbohydrates  Decimal? @db.Decimal(8, 2)
+  fat            Decimal? @db.Decimal(8, 2)
+  fiber          Decimal? @db.Decimal(8, 2)
+  vitamins       Json?    // { "A": 9377, "C": 28, "K": 483 }
+  minerals       Json?    // { "iron": 2.7, "calcium": 99 }
+  servingSize    String?  @map("serving_size")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("nutritional_info")
+}
+
+// ============================================
+// BATCH MANAGEMENT TABLES
+// ============================================
+
+model ProductBatch {
+  id                String      @id @default(uuid())
+  batchName         String      @map("batch_name")
+  batchCode         String      @unique @map("batch_code")
+  createdBy         String      @map("created_by")
+  organizationId    String?     @map("organization_id")
+  totalQuantity     Decimal     @map("total_quantity") @db.Decimal(10, 2)
+  unit              String
+  averageUnitPrice  Decimal     @map("average_unit_price") @db.Decimal(10, 2)
+  status            BatchStatus @default(DRAFT)
+  qualityGrade      QualityGrade? @map("quality_grade")
+  destinationType   String?     @map("destination_type")
+  destinationDetails String?    @map("destination_details") @db.Text
+  notes             String?     @db.Text
+  
+  // Shipment Information (for READY_FOR_SHIPMENT status)
+  destinationName         String?   @map("destination_name")
+  destinationAddress      String?   @map("destination_address") @db.Text
+  destinationContactPerson String?  @map("destination_contact_person")
+  destinationPhone        String?   @map("destination_phone")
+  destinationEmail        String?   @map("destination_email")
+  shippingMethod          String?   @map("shipping_method")
+  estimatedShipDate       DateTime? @map("estimated_ship_date") @db.Date
+  actualShipDate          DateTime? @map("actual_ship_date") @db.Date
+  
+  // Blockchain Integration
+  blockchainHash         String?   @map("blockchain_hash")
+  blockchainTxHash       String?   @map("blockchain_tx_hash")
+  isBlockchainVerified   Boolean   @default(false) @map("is_blockchain_verified")
+  blockchainTimestamp    DateTime? @map("blockchain_timestamp")
+  
+  createdAt         DateTime    @default(now()) @map("created_at")
+  updatedAt         DateTime    @updatedAt @map("updated_at")
+
+  // Relations
+  creator             User                  @relation(fields: [createdBy], references: [id])
+  organization        Organization?         @relation(fields: [organizationId], references: [id])
+  products            BatchProduct[]
+  qualityInspections  QualityInspection[]
+  orderItems          OrderItem[]
+
+  @@index([createdBy])
+  @@index([organizationId])
+  @@index([status])
+  @@index([batchCode])
+  @@map("product_batches")
+}
+
+model BatchProduct {
+  id              String   @id @default(uuid())
+  batchId         String   @map("batch_id")
+  productId       String   @map("product_id")
+  quantityInBatch Decimal  @map("quantity_in_batch") @db.Decimal(10, 2)
+  addedAt         DateTime @default(now()) @map("added_at")
+
+  // Relations
+  batch   ProductBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  product Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([batchId, productId])
+  @@index([batchId])
+  @@index([productId])
+  @@map("batch_products")
+}
+
+// ============================================
+// QUALITY CONTROL TABLES
+// ============================================
+
+model QualityInspection {
+  id                    String                   @id @default(uuid())
+  harvestId             String?                  @map("harvest_id")
+  productId             String?                  @map("product_id")
+  batchId               String?                  @map("batch_id")
+  inspectorId           String                   @map("inspector_id")
+  organizationId        String?                  @map("organization_id")
+  inspectionDate        DateTime                 @map("inspection_date")
+  inspectionType        QualityInspectionType    @map("inspection_type")
+  status                QualityInspectionStatus  @default(PENDING)
+
+  // Inspector Quality Metrics (1-5 scale) - 70% weight
+  appearanceScore       Int?                     @map("appearance_score")
+  freshnessScore        Int?                     @map("freshness_score")
+  sizeScore             Int?                     @map("size_score")
+  colorScore            Int?                     @map("color_score")
+  textureScore          Int?                     @map("texture_score")
+  aromaScore            Int?                     @map("aroma_score")
+  
+  // Farmer Quality Metrics (1-5 scale) - 30% weight
+  farmerAppearanceScore Int?                     @map("farmer_appearance_score")
+  farmerFreshnessScore  Int?                     @map("farmer_freshness_score")
+  farmerSizeScore       Int?                     @map("farmer_size_score")
+  farmerColorScore      Int?                     @map("farmer_color_score")
+  farmerTextureScore    Int?                     @map("farmer_texture_score")
+  farmerAromaScore      Int?                     @map("farmer_aroma_score")
+  farmerEvaluatedBy     String?                  @map("farmer_evaluated_by")
+  farmerEvaluatedAt     DateTime?                @map("farmer_evaluated_at")
+  farmerNotes           String?                  @map("farmer_notes") @db.Text
+  
+  // Combined Final Score & Grade
+  finalScore            Decimal?                 @map("final_score") @db.Decimal(3, 2)
+  overallGrade          QualityGrade?            @map("overall_grade")
+
+  // Additional Details
+  defectPercentage      Decimal?                 @map("defect_percentage") @db.Decimal(5, 2)
+  moistureContent       Decimal?                 @map("moisture_content") @db.Decimal(5, 2)
+  sugarContent          Decimal?                 @map("sugar_content") @db.Decimal(5, 2)
+  pesticideResidues     Boolean                  @default(false) @map("pesticide_residues")
+  organicCertified      Boolean                  @default(false) @map("organic_certified")
+
+  notes                 String?                  @db.Text
+  blockchainHash        String?                  @map("blockchain_hash")
+  isBlockchainVerified  Boolean                  @default(false) @map("is_blockchain_verified")
+  createdAt             DateTime                 @default(now()) @map("created_at")
+  updatedAt             DateTime                 @updatedAt @map("updated_at")
+
+  // Relations
+  harvest       Harvest?                   @relation(fields: [harvestId], references: [id])
+  product       Product?                   @relation(fields: [productId], references: [id])
+  batch         ProductBatch?              @relation(fields: [batchId], references: [id])
+  inspector     User                       @relation(fields: [inspectorId], references: [id])
+  organization  Organization?              @relation(fields: [organizationId], references: [id])
+  images        QualityInspectionImage[]
+
+  @@index([harvestId])
+  @@index([productId])
+  @@index([batchId])
+  @@index([inspectorId])
+  @@index([inspectionType])
+  @@index([status])
+  @@index([inspectionDate])
+  @@map("quality_inspections")
+}
+
+model QualityInspectionImage {
+  id            String   @id @default(uuid())
+  inspectionId  String   @map("inspection_id")
+  imageUrl      String   @map("image_url")
+  imageType     String?  @map("image_type")
+  uploadedAt    DateTime @default(now()) @map("uploaded_at")
+
+  // Relations
+  inspection QualityInspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+
+  @@index([inspectionId])
+  @@map("quality_inspection_images")
+}
+
+// ============================================
+// CONSUMER - ORDER TABLES
+// ============================================
+
+model Order {
+  id                     String        @id @default(uuid())
+  orderNumber            String        @unique @map("order_number")
+  customerId             String        @map("customer_id")
+  customerName           String        @map("customer_name")
+  customerEmail          String        @map("customer_email")
+  customerPhone          String        @map("customer_phone")
+
+  // Order Details
+  subtotal               Decimal       @db.Decimal(10, 2)
+  tax                    Decimal       @default(0) @db.Decimal(10, 2)
+  deliveryFee            Decimal       @default(0) @map("delivery_fee") @db.Decimal(10, 2)
+  discount               Decimal       @default(0) @db.Decimal(10, 2)
+  total                  Decimal       @db.Decimal(10, 2)
+
+  // Payment
+  paymentMethod          PaymentMethod @map("payment_method")
+  paymentStatus          PaymentStatus @default(PENDING) @map("payment_status")
+  paymentTransactionId   String?       @map("payment_transaction_id")
+
+  // Order Status
+  status                 OrderStatus   @default(PENDING)
+
+  // Delivery
+  estimatedDelivery      DateTime      @map("estimated_delivery")
+  actualDelivery         DateTime?     @map("actual_delivery")
+  trackingNumber         String?       @map("tracking_number")
+
+  // Additional
+  notes                  String?       @db.Text
+  cancellationReason     String?       @map("cancellation_reason") @db.Text
+  cancelledAt            DateTime?     @map("cancelled_at")
+
+  createdAt              DateTime      @default(now()) @map("created_at")
+  updatedAt              DateTime      @updatedAt @map("updated_at")
+
+  // Relations
+  customer          User                     @relation(fields: [customerId], references: [id])
+  items             OrderItem[]
+  deliveryDetails   OrderDeliveryDetails?
+  trackingEvents    OrderTrackingEvent[]
+
+  @@index([customerId])
+  @@index([orderNumber])
+  @@index([status])
+  @@index([paymentStatus])
+  @@index([createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id              String   @id @default(uuid())
+  orderId         String   @map("order_id")
+  productId       String   @map("product_id")
+  batchId         String?  @map("batch_id")
+  productName     String   @map("product_name")
+  productImageUrl String?  @map("product_image_url")
+  batchNumber     String?  @map("batch_number")
+  quantity        Decimal  @db.Decimal(10, 2)
+  unit            String
+  unitPrice       Decimal  @map("unit_price") @db.Decimal(10, 2)
+  subtotal        Decimal  @db.Decimal(10, 2)
+  farmName        String?  @map("farm_name")
+  qualityGrade    String?  @map("quality_grade")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  // Relations
+  order   Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product       @relation(fields: [productId], references: [id])
+  batch   ProductBatch? @relation(fields: [batchId], references: [id])
+
+  @@index([orderId])
+  @@index([productId])
+  @@index([batchId])
+  @@map("order_items")
+}
+
+model DeliveryAddress {
+  id           String      @id @default(uuid())
+  userId       String      @map("user_id")
+  fullName     String      @map("full_name")
+  phone        String
+  email        String?
+  addressLine1 String      @map("address_line_1")
+  addressLine2 String?     @map("address_line_2")
+  city         String
+  state        String
+  zipCode      String      @map("zip_code")
+  landmark     String?
+  addressType  AddressType @default(HOME) @map("address_type")
+  isDefault    Boolean     @default(false) @map("is_default")
+  latitude     Decimal?    @db.Decimal(10, 8)
+  longitude    Decimal?    @db.Decimal(11, 8)
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([isDefault])
+  @@map("delivery_addresses")
+}
+
+model OrderDeliveryDetails {
+  id           String      @id @default(uuid())
+  orderId      String      @unique @map("order_id")
+  fullName     String      @map("full_name")
+  phone        String
+  email        String?
+  addressLine1 String      @map("address_line_1")
+  addressLine2 String?     @map("address_line_2")
+  city         String
+  state        String
+  zipCode      String      @map("zip_code")
+  landmark     String?
+  addressType  String?     @map("address_type")
+  latitude     Decimal?    @db.Decimal(10, 8)
+  longitude    Decimal?    @db.Decimal(11, 8)
+
+  // Relations
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("order_delivery_details")
+}
+
+model OrderTrackingEvent {
+  id          String      @id @default(uuid())
+  orderId     String      @map("order_id")
+  status      String
+  timestamp   DateTime
+  location    String
+  description String      @db.Text
+  updatedBy   String?     @map("updated_by")
+  createdAt   DateTime    @default(now()) @map("created_at")
+
+  // Relations
+  order   Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  updater User? @relation(fields: [updatedBy], references: [id])
+
+  @@index([orderId])
+  @@index([timestamp])
+  @@map("order_tracking_events")
+}
+
+model Favorite {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  productId String   @map("product_id")
+  addedAt   DateTime @default(now()) @map("added_at")
+
+  // Relations
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@index([userId])
+  @@index([productId])
+  @@map("favorites")
+}
+
+// ============================================
+// SUPPLY CHAIN EVENTS TABLE
+// ============================================
+
+model SupplyChainEvent {
+  id                   String                @id @default(uuid())
+  productId            String                @map("product_id")
+  eventType            SupplyChainEventType  @map("event_type")
+  eventDate            DateTime              @map("event_date")
+  performedBy          String                @map("performed_by")
+  organizationId       String?               @map("organization_id")
+  location             String?
+  latitude             Decimal?              @db.Decimal(10, 8)
+  longitude            Decimal?              @db.Decimal(11, 8)
+  description          String?               @db.Text
+  metadata             Json?                 // Flexible storage for additional data
+  
+  // Blockchain Integration
+  blockchainHash         String?   @map("blockchain_hash")
+  blockchainTxHash       String?   @map("blockchain_tx_hash")
+  isBlockchainVerified   Boolean   @default(false) @map("is_blockchain_verified")
+  
+  status               EventStatus           @default(PENDING)
+  createdAt            DateTime              @default(now()) @map("created_at")
+  updatedAt            DateTime              @updatedAt @map("updated_at")
+
+  // Relations
+  product      Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  performer    User          @relation(fields: [performedBy], references: [id])
+  organization Organization? @relation(fields: [organizationId], references: [id])
+
+  @@index([productId])
+  @@index([eventType])
+  @@index([eventDate])
+  @@index([performedBy])
+  @@map("supply_chain_events")
+}
+
+// ============================================
+// BLOCKCHAIN TRANSACTIONS
+// ============================================
+
+model BlockchainTransaction {
+  id                String    @id @default(uuid())
+  entityType        String    @map("entity_type")  // PRODUCT, BATCH, EVENT
+  entityId          String    @map("entity_id")
+  transactionHash   String    @map("transaction_hash")
+  blockNumber       Int       @map("block_number")
+  network           String    @default("localhost")
+  gasUsed           String?   @map("gas_used")
+  status            String    @default("PENDING")  // PENDING, CONFIRMED, FAILED
+  createdAt         DateTime  @default(now()) @map("created_at")
+  confirmedAt       DateTime? @map("confirmed_at")
+  
+  @@index([entityType, entityId])
+  @@index([transactionHash])
+  @@map("blockchain_transactions")
+}
+
+// ============================================
+// NOTIFICATION SYSTEM
+// ============================================
+
+model Notification {
+  id           String            @id @default(uuid())
+  userId       String            @map("user_id")
+  type         NotificationType
+  title        String            @db.VarChar(255)
+  message      String            @db.Text
+  data         Json?             // Additional metadata (orderId, productId, etc.)
+  isRead       Boolean           @default(false) @map("is_read")
+  readAt       DateTime?         @map("read_at")
+  createdAt    DateTime          @default(now()) @map("created_at")
+  
+  // Relations
+  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId])
+  @@index([type])
+  @@index([isRead])
+  @@index([createdAt])
+  @@map("notifications")
+}
+
+model NotificationPreference {
+  id                   String   @id @default(uuid())
+  userId               String   @unique @map("user_id")
+  emailOrders          Boolean  @default(true) @map("email_orders")
+  emailInspections     Boolean  @default(true) @map("email_inspections")
+  emailPayments        Boolean  @default(true) @map("email_payments")
+  emailBatches         Boolean  @default(true) @map("email_batches")
+  emailHarvests        Boolean  @default(true) @map("email_harvests")
+  emailSystemAlerts    Boolean  @default(true) @map("email_system_alerts")
+  emailDigest          Boolean  @default(false) @map("email_digest")
+  smsEnabled           Boolean  @default(false) @map("sms_enabled")
+  smsOrders            Boolean  @default(false) @map("sms_orders")
+  smsPayments          Boolean  @default(false) @map("sms_payments")
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+  
+  // Relations
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId])
+  @@map("notification_preferences")
+}

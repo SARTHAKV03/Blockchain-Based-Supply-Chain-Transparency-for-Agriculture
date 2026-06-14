@@ -1,0 +1,122 @@
+# ESLint Configuration for AgriChain Project
+# Ensures consistent code quality across frontend, backend, and scripts
+
+root: true
+
+env:
+  browser: true
+  es2022: true
+  node: true
+  jest: true
+
+extends:
+  - eslint:recommended
+  - "@typescript-eslint/recommended"
+  - "plugin:react/recommended"
+  - "plugin:react-hooks/recommended"
+  - "plugin:jsx-a11y/recommended"
+  - "plugin:import/recommended"
+  - "plugin:import/typescript"
+
+parser: "@typescript-eslint/parser"
+
+parserOptions:
+  ecmaVersion: 2022
+  sourceType: module
+  ecmaFeatures:
+    jsx: true
+
+plugins:
+  - "@typescript-eslint"
+  - react
+  - react-hooks
+  - jsx-a11y
+  - import
+
+settings:
+  react:
+    version: detect
+  import/resolver:
+    typescript: {}
+    node:
+      extensions: [".js", ".jsx", ".ts", ".tsx"]
+
+rules:
+  # Code Quality
+  "no-console": "warn"
+  "no-debugger": "error"
+  "no-unused-vars": "off"
+  "@typescript-eslint/no-unused-vars": ["error", { "argsIgnorePattern": "^_" }]
+  
+  # Import Rules
+  "import/order": ["error", {
+    "groups": ["builtin", "external", "internal", "parent", "sibling", "index"],
+    "newlines-between": "always",
+    "alphabetize": { "order": "asc" }
+  }]
+  "import/no-unresolved": "error"
+  "import/no-cycle": "error"
+  
+  # React Rules
+  "react/react-in-jsx-scope": "off"
+  "react/prop-types": "off"
+  "react-hooks/rules-of-hooks": "error"
+  "react-hooks/exhaustive-deps": "warn"
+  "react/jsx-no-target-blank": "error"
+  
+  # TypeScript Rules
+  "@typescript-eslint/explicit-function-return-type": "off"
+  "@typescript-eslint/explicit-module-boundary-types": "off"
+  "@typescript-eslint/no-explicit-any": "warn"
+  "@typescript-eslint/no-empty-interface": "off"
+  
+  # Naming Conventions
+  "@typescript-eslint/naming-convention": [
+    "error",
+    {
+      "selector": "interface",
+      "format": ["PascalCase"],
+      "prefix": ["I"]
+    },
+    {
+      "selector": "typeAlias",
+      "format": ["PascalCase"]
+    },
+    {
+      "selector": "enum",
+      "format": ["PascalCase"]
+    }
+  ]
+  
+  # Accessibility
+  "jsx-a11y/alt-text": "error"
+  "jsx-a11y/anchor-has-content": "error"
+  "jsx-a11y/aria-props": "error"
+  "jsx-a11y/aria-proptypes": "error"
+  "jsx-a11y/aria-unsupported-elements": "error"
+
+overrides:
+  # Backend specific rules
+  - files: ["backend/**/*.js", "backend/**/*.ts"]
+    env:
+      browser: false
+      node: true
+    rules:
+      "no-console": "off"  # Allow console in backend
+      
+  # Test specific rules  
+  - files: ["**/*.test.js", "**/*.test.tsx", "**/*.spec.js", "**/*.spec.tsx"]
+    env:
+      jest: true
+    rules:
+      "@typescript-eslint/no-explicit-any": "off"
+      
+  # Smart contract rules
+  - files: ["blockchain/**/*.js"]
+    env:
+      node: true
+      mocha: true
+    globals:
+      artifacts: true
+      contract: true
+      web3: true
