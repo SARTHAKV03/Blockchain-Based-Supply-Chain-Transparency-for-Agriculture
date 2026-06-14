@@ -68,7 +68,7 @@ if ($existing -eq $containerName) {
           -e POSTGRES_USER=agrichain_user `
           -e POSTGRES_PASSWORD=agrichain_pass `
           -e POSTGRES_DB=agrichain_db `
-          -p 5433:5432 `
+          -p 5432:5432 `
           -v ${volumeName}:/var/lib/postgresql/data `
           postgres:15 | Out-Null
         Write-Host "Recreated container $containerName with volume $volumeName."
@@ -87,17 +87,17 @@ if ($existing -eq $containerName) {
       -e POSTGRES_USER=agrichain_user `
       -e POSTGRES_PASSWORD=agrichain_pass `
       -e POSTGRES_DB=agrichain_db `
-      -p 5433:5432 `
+      -p 5432:5432 `
       -v ${volumeName}:/var/lib/postgresql/data `
       postgres:15 | Out-Null
 }
 
 # Wait for Postgres to accept TCP connections
-Write-Host "Waiting for Postgres to accept connections on localhost:5433..."
+Write-Host "Waiting for Postgres to accept connections on localhost:5432..."
 $maxAttempts = 60
 $attempt = 0
 while ($attempt -lt $maxAttempts) {
-    $res = Test-NetConnection -ComputerName '127.0.0.1' -Port 5433
+    $res = Test-NetConnection -ComputerName '127.0.0.1' -Port 5432
     if ($res.TcpTestSucceeded) { break }
     Start-Sleep -Seconds 2
     $attempt++
@@ -121,7 +121,7 @@ if (-not (Test-Path $backendEnv)) {
 }
 
 # Replace or add DATABASE_URL
-$desiredDbUrl = 'DATABASE_URL="postgresql://agrichain_user:agrichain_pass@localhost:5433/agrichain_db?schema=public"'
+$desiredDbUrl = 'DATABASE_URL="postgresql://agrichain_user:agrichain_pass@localhost:5432/agrichain_db?schema=public"'
 $content = Get-Content $backendEnv -Raw
 if ($content -match '(?m)^DATABASE_URL=') {
     $content = $content -replace '(?m)^DATABASE_URL=.*', $desiredDbUrl
@@ -129,7 +129,7 @@ if ($content -match '(?m)^DATABASE_URL=') {
     $content = $content.TrimEnd() + "`n" + $desiredDbUrl + "`n"
 }
 Set-Content -Path $backendEnv -Value $content -Encoding UTF8
-Write-Host "Updated backend/.env DATABASE_URL=postgresql://agrichain_user:***@localhost:5433/agrichain_db"
+Write-Host "Updated backend/.env DATABASE_URL=postgresql://agrichain_user:***@localhost:5432/agrichain_db"
 
 # Run Prisma migrations
 Write-Host "Running Prisma migrations (this may ask for confirmations)..." -ForegroundColor Yellow
