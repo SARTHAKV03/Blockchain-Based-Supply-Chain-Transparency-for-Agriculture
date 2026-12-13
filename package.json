@@ -26,7 +26,8 @@
     "backend:build": "cd backend && npm run build",
     "docker:build": "docker-compose build",
     "docker:up": "docker-compose up -d",
-    "docker:down": "docker-compose down"
+    "docker:down": "docker-compose down",
+    "security:scan": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/scan-secrets.ps1"
   },
   "keywords": [
     "blockchain",

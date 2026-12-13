@@ -105,7 +105,7 @@ Start-Service postgresql-x64-15
 psql -U postgres -h localhost
 
 # 4. Verify DATABASE_URL in backend/.env
-DATABASE_URL="postgresql://postgres:password@localhost:5432/agrichain"
+DATABASE_URL="postgresql://<DB_USER>:<DB_PASSWORD>@localhost:5432/agrichain"
 ```
 
 ---
@@ -330,7 +330,7 @@ Error: invalid private key
 echo $BLOCKCHAIN_PRIVATE_KEY
 
 # 2. For Hardhat, use test account private key
-BLOCKCHAIN_PRIVATE_KEY=0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80
+BLOCKCHAIN_PRIVATE_KEY=
 
 # 3. Never use mainnet private key in .env (use environment variables)
 

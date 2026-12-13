@@ -18,7 +18,7 @@
     "test:watch": "jest --watch",
     "test:unit": "jest --testPathPattern=tests/unit",
     "test:integration": "jest --testPathPattern=tests/integration",
-    "lint": "eslint src/**/*.ts",
+    "lint": "eslint --no-eslintrc --config .eslintrc.json \"src/**/*.ts\"",
     "lint:fix": "eslint src/**/*.ts --fix",
     "format": "prettier --write \"src/**/*.ts\""
   },

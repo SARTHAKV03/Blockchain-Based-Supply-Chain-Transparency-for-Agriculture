@@ -1218,16 +1218,16 @@ test(harvest): add unit tests for service layer
 ### Environment Variables
 ```
 # Database
-DATABASE_URL=postgresql://user:pass@localhost:5432/agrichain
+DATABASE_URL=postgresql://<DB_USER>:<DB_PASSWORD>@localhost:5432/agrichain
 
 # Redis
 REDIS_HOST=localhost
 REDIS_PORT=6379
 
 # JWT
-JWT_SECRET=your-secret-key
+JWT_SECRET=<generate-a-random-secret>
 JWT_EXPIRES_IN=15m
-JWT_REFRESH_SECRET=your-refresh-secret
+JWT_REFRESH_SECRET=<generate-a-different-random-secret>
 JWT_REFRESH_EXPIRES_IN=7d
 
 # Server

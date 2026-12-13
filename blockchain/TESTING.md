@@ -534,14 +534,14 @@ jobs:
           cd backend
           npx prisma migrate dev
         env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/agrichain_test
+          DATABASE_URL: postgresql://<DB_USER>:<DB_PASSWORD>@localhost:5432/agrichain_test
       
       - name: Run integration tests
         run: |
           cd backend
           npm test -- tests/integration
         env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/agrichain_test
+          DATABASE_URL: postgresql://<DB_USER>:<DB_PASSWORD>@localhost:5432/agrichain_test
           NODE_ENV: test
 ```
 

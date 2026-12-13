@@ -349,10 +349,10 @@ backend/
 ### Environment Variables
 ```env
 PORT=5000
-DATABASE_URL=postgresql://postgres:password@localhost:5432/agrichain_db
+DATABASE_URL=postgresql://<DB_USER>:<DB_PASSWORD>@localhost:5432/agrichain_db
 REDIS_HOST=localhost
-JWT_SECRET=your-secret-key
-JWT_REFRESH_SECRET=your-refresh-secret
+JWT_SECRET=<generate-a-random-secret>
+JWT_REFRESH_SECRET=<generate-a-different-random-secret>
 CORS_ORIGIN=http://localhost:3000
 ```
 

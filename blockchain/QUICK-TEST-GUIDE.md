@@ -441,7 +441,7 @@ npx jest --testTimeout=10000
 ```bash
 # Check .env file has PRIVATE_KEY
 # Use Hardhat account #0 for local testing
-PRIVATE_KEY=0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80
+PRIVATE_KEY=
 ```
 
 ### Issue 5: "Database errors"
