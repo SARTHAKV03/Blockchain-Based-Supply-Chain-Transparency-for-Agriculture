@@ -54,7 +54,7 @@ export const createBatchValidator = [
   body('destinationDetails.phone')
     .optional()
     .trim()
-    .matches(/^[\+]?[(]?[0-9]{1,4}[)]?[-\s\.]?[(]?[0-9]{1,4}[)]?[-\s\.]?[0-9]{1,9}$/)
+    .matches(/^[+]?[(]?[0-9]{1,4}[)]?[-\s.]?[(]?[0-9]{1,4}[)]?[-\s.]?[0-9]{1,9}$/)
     .withMessage('Invalid phone number format'),
 
   body('destinationDetails.email')

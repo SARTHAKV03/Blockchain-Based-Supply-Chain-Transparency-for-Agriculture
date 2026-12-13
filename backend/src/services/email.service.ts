@@ -36,13 +36,13 @@ const initializeTransporter = (): Transporter => {
     secure: process.env.SMTP_SECURE === 'true', // true for 465, false for other ports
     auth: {
       user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASS,
+      pass: process.env.SMTP_PASSWORD,
     },
   };
 
   // Validate configuration
   if (!config.auth.user || !config.auth.pass) {
-    logger.warn('Email service not configured. Set SMTP_USER and SMTP_PASS in .env');
+    logger.warn('Email service not configured. Set SMTP_USER and SMTP_PASSWORD in .env');
     return null as any;
   }
 

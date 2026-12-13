@@ -106,15 +106,15 @@ Update the following variables:
 
 ```env
 # Database
-DATABASE_URL="postgresql://username:password@localhost:5432/agrichain_db"
+DATABASE_URL="postgresql://<DB_USER>:<DB_PASSWORD>@localhost:5432/agrichain_db"
 
 # Redis
 REDIS_HOST=localhost
 REDIS_PORT=6379
 
 # JWT
-JWT_SECRET=your-super-secret-jwt-key
-JWT_REFRESH_SECRET=your-refresh-secret-key
+JWT_SECRET=<generate-a-random-secret>
+JWT_REFRESH_SECRET=<generate-a-different-random-secret>
 
 # Frontend URL
 CORS_ORIGIN=http://localhost:3000
